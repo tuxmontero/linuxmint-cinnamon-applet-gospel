@@ -1,0 +1,270 @@
+/*
+ * Gospel of the Day — applet stylesheet
+ *
+ * Cinnamon's St widgets accept a subset of CSS. Layout is done in applet.js;
+ * this file carries colour, type and spacing only.
+ *
+ * The palette is a deep plum with lavender text: quiet enough to read a long
+ * passage in, and distinct from the surrounding desktop chrome so the panel
+ * reads as a place set apart rather than another system menu.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Shell of the popup
+ * ------------------------------------------------------------------ */
+
+/*
+ * .gospel-popup is on the menu whatever the colour setting, so desktop themes
+ * and anyone writing a light variant have a stable hook to target.
+ */
+.gospel-popup .popup-menu-content {
+    padding: 0;
+    margin: 0;
+}
+
+/*
+ * The bubble around the menu is drawn by BoxPointer, not by the box below, so
+ * it has to be tinted separately. Themes that ignore these leave a thin rim of
+ * their own colour around the plum card, which still reads as deliberate.
+ */
+.gospel-plum-popup {
+    -arrow-background-color: #16121f;
+    -arrow-border-color: #3b2d57;
+    -arrow-border-width: 1px;
+    -arrow-border-radius: 12px;
+    -arrow-base: 18px;
+    -arrow-rise: 8px;
+}
+
+/* Base layout, used on its own when "Follow my desktop theme" is selected. */
+.gospel-menu {
+    padding: 12px;
+    spacing: 10px;
+}
+
+.gospel-plum {
+    background-color: #16121f;
+    border: 1px solid #3b2d57;
+    border-radius: 12px;
+    padding: 14px;
+    spacing: 10px;
+    font-family: "JetBrains Mono", "Fira Mono", "DejaVu Sans Mono", monospace;
+}
+
+/* ------------------------------------------------------------------ *
+ * Header
+ * ------------------------------------------------------------------ */
+
+.gospel-header {
+    spacing: 8px;
+    padding: 6px 4px 2px 4px;
+}
+
+.gospel-badge {
+    padding: 2px;
+}
+
+.gospel-plum .gospel-title {
+    color: #cbb6f7;
+    font-size: 11pt;
+    font-weight: bold;
+    padding: 2px 6px;
+}
+
+.gospel-plum .gospel-subtitle {
+    color: #7d6f9c;
+    font-size: 9pt;
+    padding: 0 6px 2px 6px;
+}
+
+/* ------------------------------------------------------------------ *
+ * Date navigation
+ * ------------------------------------------------------------------ */
+
+.gospel-daterow {
+    spacing: 4px;
+    padding: 2px 0;
+}
+
+.gospel-plum .gospel-date {
+    color: #8d80ab;
+    font-size: 9.5pt;
+    padding: 4px 2px;
+}
+
+.gospel-plum .gospel-nav {
+    color: #8d80ab;
+    font-size: 13pt;
+    padding: 2px 10px;
+    border-radius: 8px;
+}
+
+.gospel-plum .gospel-nav:hover,
+.gospel-plum .gospel-today:hover {
+    background-color: #241d33;
+    color: #e4dbff;
+}
+
+.gospel-plum .gospel-today {
+    color: #8d80ab;
+    font-size: 8.5pt;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid #2f2646;
+}
+
+.gospel-plum .gospel-disabled {
+    color: #453b60;
+    border-color: #241d33;
+}
+
+.gospel-plum .gospel-disabled:hover {
+    background-color: transparent;
+    color: #453b60;
+}
+
+/* ------------------------------------------------------------------ *
+ * Language chip and refresh
+ * ------------------------------------------------------------------ */
+
+.gospel-langrow {
+    spacing: 6px;
+    padding: 2px 0 4px 0;
+}
+
+.gospel-plum .gospel-chip {
+    background-color: #1e1830;
+    border: 1px solid #362b4d;
+    border-radius: 8px;
+    color: #c3b4e2;
+    font-size: 9.5pt;
+    padding: 8px 12px;
+}
+
+.gospel-plum .gospel-chip:hover {
+    background-color: #262038;
+    border-color: #4d3d73;
+    color: #ece5ff;
+}
+
+.gospel-plum .gospel-refresh {
+    background-color: #1e1830;
+    border: 1px solid #362b4d;
+    border-radius: 18px;
+    color: #8d80ab;
+    padding: 8px;
+}
+
+.gospel-plum .gospel-refresh:hover {
+    background-color: #2a2140;
+    color: #ece5ff;
+}
+
+/* ------------------------------------------------------------------ *
+ * Tabs
+ * ------------------------------------------------------------------ */
+
+.gospel-tabs {
+    spacing: 6px;
+    padding: 2px 0 6px 0;
+}
+
+.gospel-plum .gospel-tab {
+    color: #7f739b;
+    font-size: 9pt;
+    padding: 7px 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+}
+
+.gospel-plum .gospel-tab:hover {
+    color: #d6cbf0;
+    background-color: #201a30;
+}
+
+.gospel-plum .gospel-tab-active {
+    background-color: #2a2140;
+    border: 1px solid #6d4fa8;
+    color: #ece5ff;
+}
+
+/* ------------------------------------------------------------------ *
+ * Reading area
+ * ------------------------------------------------------------------ */
+
+.gospel-scroll {
+    padding: 0;
+}
+
+.gospel-content {
+    spacing: 10px;
+    padding: 4px 2px 8px 2px;
+}
+
+.gospel-plum .gospel-heading {
+    color: #cbb6f7;
+    font-size: 10.5pt;
+    font-weight: bold;
+    padding-top: 4px;
+}
+
+.gospel-plum .gospel-caption {
+    color: #6b5f85;
+    font-size: 8.5pt;
+    font-style: italic;
+}
+
+.gospel-plum .gospel-body {
+    color: #a99cc4;
+    padding-bottom: 6px;
+}
+
+.gospel-plum .gospel-notice {
+    color: #7d6f9c;
+    font-size: 9.5pt;
+    padding: 14px 10px;
+}
+
+.gospel-plum .gospel-notice-stale {
+    color: #c9925f;
+    padding: 6px 10px;
+}
+
+/* Language picker rows, shown in place of the readings */
+.gospel-plum .gospel-langitem {
+    background-color: #1c1729;
+    border: 1px solid #2f2646;
+    border-radius: 8px;
+    color: #b3a6cc;
+    font-size: 10pt;
+    padding: 10px 12px;
+}
+
+.gospel-plum .gospel-langitem:hover {
+    background-color: #2a2140;
+    border-color: #6d4fa8;
+    color: #ece5ff;
+}
+
+.gospel-plum .gospel-langitem-active {
+    border-color: #8b5cf6;
+    color: #ece5ff;
+}
+
+/* ------------------------------------------------------------------ *
+ * Footer
+ * ------------------------------------------------------------------ */
+
+.gospel-footer {
+    padding: 6px 0 0 0;
+}
+
+.gospel-plum .gospel-source {
+    color: #4f4666;
+    font-size: 8pt;
+    padding: 6px 4px 2px 4px;
+}
+
+.gospel-plum .gospel-source:hover {
+    color: #a78bfa;
+}

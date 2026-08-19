@@ -1,0 +1,103 @@
+{
+    "head-reading": {
+        "type": "header",
+        "description": "Readings"
+    },
+    "language": {
+        "type": "combobox",
+        "default": "",
+        "description": "Language and liturgical calendar",
+        "tooltip": "Nothing is downloaded until a language is chosen.",
+        "options": {
+            "Ask me when I first open the panel": "",
+            "Español": "SP",
+            "English (US)": "AM",
+            "Français": "FR",
+            "Italiano": "IT",
+            "Deutsch": "DE",
+            "Português": "PT",
+            "العربية": "AR",
+            "Polski": "PL",
+            "Nederlands": "NL",
+            "Ελληνικά": "GR",
+            "Malagasy": "MG"
+        }
+    },
+    "default-tab": {
+        "type": "combobox",
+        "default": "gospel",
+        "description": "Open the panel on",
+        "options": {
+            "Readings": "readings",
+            "Gospel": "gospel",
+            "Commentary": "commentary"
+        }
+    },
+    "refresh-now": {
+        "type": "button",
+        "description": "Refresh now",
+        "callback": "refreshFromSettings",
+        "tooltip": "Fetch today's texts again, ignoring the saved copy."
+    },
+
+    "head-panel": {
+        "type": "header",
+        "description": "Panel"
+    },
+    "panel-icon": {
+        "type": "combobox",
+        "default": "symbolic",
+        "description": "Cross style",
+        "options": {
+            "Match the panel colour": "symbolic",
+            "Violet badge": "badge"
+        }
+    },
+    "show-panel-label": {
+        "type": "checkbox",
+        "default": false,
+        "description": "Show the day's title next to the cross",
+        "tooltip": "Adds the liturgical title of the day to the panel, shortened to fit."
+    },
+
+    "head-appearance": {
+        "type": "header",
+        "description": "Reading panel"
+    },
+    "colour-theme": {
+        "type": "combobox",
+        "default": "plum",
+        "description": "Colours",
+        "options": {
+            "Plum (dark)": "plum",
+            "Follow my desktop theme": "desktop"
+        }
+    },
+    "menu-width": {
+        "type": "spinbutton",
+        "default": 460,
+        "min": 320,
+        "max": 900,
+        "step": 10,
+        "units": "pixels",
+        "description": "Panel width"
+    },
+    "menu-height": {
+        "type": "spinbutton",
+        "default": 520,
+        "min": 260,
+        "max": 1000,
+        "step": 10,
+        "units": "pixels",
+        "description": "Text area height"
+    },
+    "text-size": {
+        "type": "spinbutton",
+        "default": 11,
+        "min": 8,
+        "max": 20,
+        "step": 1,
+        "units": "points",
+        "description": "Reading text size"
+    }
+}

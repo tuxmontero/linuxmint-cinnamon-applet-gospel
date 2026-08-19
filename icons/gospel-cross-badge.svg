@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="plum" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#6d28d9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="12" ry="12" fill="url(#plum)"/>
+  <path fill="#ffffff"
+        d="M 21.10 9.50
+           L 26.90 9.50
+           L 26.90 18.60
+           L 36.20 18.60
+           L 36.20 24.40
+           L 26.90 24.40
+           L 26.90 39.00
+           L 21.10 39.00
+           L 21.10 24.40
+           L 11.80 24.40
+           L 11.80 18.60
+           L 21.10 18.60
+           Z"/>
+</svg>
