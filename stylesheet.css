@@ -214,6 +214,15 @@
     font-style: italic;
 }
 
+.gospel-plum .gospel-title,
+.gospel-plum .gospel-subtitle,
+.gospel-plum .gospel-heading,
+.gospel-plum .gospel-caption,
+.gospel-plum .gospel-body,
+.gospel-plum .gospel-notice {
+    selected-color: #ece5ff;
+}
+
 .gospel-plum .gospel-body {
     color: #a99cc4;
     padding-bottom: 6px;

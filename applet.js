@@ -439,13 +439,41 @@ MyApplet.prototype = {
      * -------------------------------------------------------------- */
 
     _makeLabel: function (text, styleClass) {
-        let label = new St.Label({ text: text || "", style_class: styleClass });
+        let label = new St.Label({
+            text: text || "",
+            style_class: styleClass,
+            reactive: true
+        });
         let clutterText = label.clutter_text;
         clutterText.set_line_wrap(true);
         clutterText.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
         clutterText.set_ellipsize(Pango.EllipsizeMode.NONE);
         clutterText.set_selectable(true);
+        clutterText.set_editable(false);
+        clutterText.set_reactive(true);
         label.set_x_expand(true);
+
+        clutterText.connect("button-press-event", () => {
+            try {
+                clutterText.grab_key_focus();
+            } catch (e) { /* ignore */ }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        clutterText.connect("key-press-event", (actor, event) => {
+            if (!this._isCopyKey(event))
+                return Clutter.EVENT_PROPAGATE;
+            let selection = "";
+            try {
+                selection = actor.get_selection();
+            } catch (e) {
+                selection = "";
+            }
+            if (selection)
+                this._copyText(selection);
+            return Clutter.EVENT_STOP;
+        });
+        label.connect("button-press-event", () => Clutter.EVENT_STOP);
+
         return label;
     },
 
@@ -678,6 +706,8 @@ MyApplet.prototype = {
      * -------------------------------------------------------------- */
 
     _render: function () {
+        if (this.menu && this.menu.isOpen && this.menu.actor)
+            this.menu.actor.grab_key_focus();
         this.contentBox.destroy_all_children();
 
         if (this._pickingLanguage) {
@@ -887,12 +917,36 @@ MyApplet.prototype = {
 
         lines.push("— Evangelizo.org");
 
+        this._copyText(lines.join("\n"));
+    },
+
+    _isCopyKey: function (event) {
+        let symbol = event.get_key_symbol();
+        let state = event.get_state();
+        let ctrl = false;
         try {
-            St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, lines.join("\n"));
+            ctrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
         } catch (e) {
-            /* Older Cinnamon takes only the text argument. */
             try {
-                St.Clipboard.get_default().set_text(lines.join("\n"));
+                ctrl = (state & Clutter.ControlMask) !== 0;
+            } catch (e2) {
+                ctrl = false;
+            }
+        }
+        if (!ctrl)
+            return false;
+        return symbol === Clutter.KEY_c || symbol === Clutter.KEY_C ||
+               symbol === Clutter.KEY_Insert;
+    },
+
+    _copyText: function (text) {
+        if (!text)
+            return;
+        try {
+            St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
+        } catch (e) {
+            try {
+                St.Clipboard.get_default().set_text(text);
             } catch (e2) {
                 global.logError(UUID + ": clipboard unavailable: " + e2);
             }
