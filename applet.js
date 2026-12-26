@@ -25,25 +25,13 @@ const Gettext = imports.gettext;
 const UUID = "gospel-of-the-day@jonathan";
 const SOURCE_URL = "https://www.evangelizo.org";
 
-/* Languages offered by the Roman Ordinary Calendar feed, keyed by the code the
- * feed expects. Kept in step with LANGS in scripts/evangelizo.py. */
-const LANGUAGES = [
-    ["SP", "Español"],
-    ["AM", "English (US)"],
-    ["FR", "Français"],
-    ["IT", "Italiano"],
-    ["DE", "Deutsch"],
-    ["PT", "Português"],
-    ["AR", "العربية"],
-    ["PL", "Polski"],
-    ["NL", "Nederlands"],
-    ["GR", "Ελληνικά"],
-    ["MG", "Malagasy"]
-];
-
 const TABS = ["readings", "gospel", "commentary"];
 
-/* The feed refuses dates more than 30 days away from today. */
+/* Rites, languages, payload normalization and copy formatting live in
+ * model.js so the same logic can be tested without Cinnamon. */
+let Model = null;
+
+/* The feed refuses dates more than 30 days before today and any future date. */
 const DAY_RANGE = 30;
 
 Gettext.bindtextdomain(UUID, GLib.get_home_dir() + "/.local/share/locale");
@@ -131,13 +119,19 @@ MyApplet.prototype = {
         this._orientation = orientation;
         this._scriptPath = GLib.build_filenamev([metadata.path, "scripts", "evangelizo.py"]);
 
+        if (!Model) {
+            imports.searchPath.unshift(metadata.path);
+            Model = imports.model;
+        }
+
         /* View state */
-        this._offset = 0;              // days from today
+        this._offset = 0;              // days from today (0 = today, -30 minimum)
         this._tab = "gospel";
         this._data = null;
         this._error = null;
         this._fetching = false;
-        this._pickingLanguage = false;
+        this._pickerMode = "";
+        this._pickerRite = "";
         this._midnightId = 0;
 
         try {
@@ -148,8 +142,7 @@ MyApplet.prototype = {
             this._pruneCache();
 
             this._tab = this.defaultTab || "gospel";
-            if (!this.language)
-                this._pickingLanguage = true;
+            this._pickerMode = this.language ? "" : "rite";
 
             this._refreshChrome();
             this._render();
@@ -197,10 +190,10 @@ MyApplet.prototype = {
         this._data = null;
         this._error = null;
         this._offset = 0;
-        this._pickingLanguage = !this.language;
+        this._pickerMode = this.language ? "" : "rite";
         this._refreshChrome();
         this._render();
-        if (this.language && this.menu.isOpen)
+        if (this.language && this._pickerMode === "" && this.menu.isOpen)
             this._fetch(false);
     },
 
@@ -366,6 +359,10 @@ MyApplet.prototype = {
 
     _buildLanguageRow: function () {
         let row = new St.BoxLayout({ style_class: "gospel-langrow" });
+
+        this.riteButton = this._makeButton("", "gospel-chip", () => this._toggleRitePicker());
+        this.riteButton.set_x_expand(true);
+        addChild(row, this.riteButton);
 
         this.langButton = this._makeButton("", "gospel-chip", () => this._toggleLanguagePicker());
         this.langButton.set_x_expand(true);
@@ -546,7 +543,7 @@ MyApplet.prototype = {
 
     _stepDay: function (delta) {
         let target = this._offset + delta;
-        if (target < -DAY_RANGE || target > DAY_RANGE)
+        if (target < -DAY_RANGE || target > 0)
             return;
         this._offset = target;
         this._data = null;
@@ -560,8 +557,9 @@ MyApplet.prototype = {
      * -------------------------------------------------------------- */
 
     _fetch: function (force) {
-        if (!this.language) {
-            this._pickingLanguage = true;
+        if (!this.language || this._pickerMode !== "") {
+            if (!this.language)
+                this._pickerMode = "rite";
             this._render();
             return;
         }
@@ -592,21 +590,14 @@ MyApplet.prototype = {
     },
 
     _onFetched: function (stdout, stderr, exitCode) {
-        let payload = null;
-        try {
-            payload = JSON.parse(stdout);
-        } catch (e) {
-            global.logError(UUID + ": unreadable script output: " + e);
-        }
+        let payload = Model ? Model.parsePayload(stdout) : null;
 
-        if (!payload) {
+        if (exitCode !== 0 || !payload) {
             this._data = null;
-            this._error = _("The readings could not be read. Check your connection and try again.");
-        } else if (payload.ok === false) {
-            this._data = null;
-            this._error = _("Evangelizo.org could not be reached. Try again in a moment.");
-            if (payload.error)
-                global.logWarning(UUID + ": " + payload.error);
+            let detail = (stderr || "").trim();
+            this._error = detail || _("The readings could not be read. Check your connection and try again.");
+            if (detail)
+                global.logWarning(UUID + ": " + detail);
         } else {
             this._data = payload;
             this._error = null;
@@ -631,28 +622,23 @@ MyApplet.prototype = {
     _refreshChrome: function () {
         let data = this._data;
 
-        let title = (data && data.liturgic_title) ? data.liturgic_title : _("Gospel of the Day");
+        let title = (data && data.liturgicalTitle) ? data.liturgicalTitle : _("Gospel of the Day");
         this.titleLabel.set_text(title);
 
-        let subtitle = "";
-        if (data) {
-            if (data.feast)
-                subtitle = data.feast;
-            else if (data.saint)
-                subtitle = data.saint;
-        }
+        let subtitle = (data && data.saint) ? data.saint : "";
         this.subtitleLabel.set_text(subtitle);
         this.subtitleLabel.visible = subtitle.length > 0;
 
         this.dateLabel.set_text(this._prettyDate(this._offset));
 
         this.prevButton.reactive = this._offset > -DAY_RANGE;
-        this.nextButton.reactive = this._offset < DAY_RANGE;
+        this.nextButton.reactive = this._offset < 0;
         this.todayButton.reactive = this._offset !== 0;
         this._setDimmed(this.prevButton, !this.prevButton.reactive);
         this._setDimmed(this.nextButton, !this.nextButton.reactive);
         this._setDimmed(this.todayButton, !this.todayButton.reactive);
 
+        this.riteButton.set_label(this._riteShortName());
         this.langButton.set_label(this._languageName() || _("Choose a language"));
 
         TABS.forEach((name) => {
@@ -674,7 +660,7 @@ MyApplet.prototype = {
     },
 
     _refreshPanel: function () {
-        let title = (this._data && this._data.liturgic_title) ? this._data.liturgic_title : "";
+        let title = (this._data && this._data.liturgicalTitle) ? this._data.liturgicalTitle : "";
 
         if (this.showPanelLabel && title) {
             let short = title.length > 28 ? title.substring(0, 27) + "…" : title;
@@ -694,11 +680,14 @@ MyApplet.prototype = {
     },
 
     _languageName: function () {
-        for (let i = 0; i < LANGUAGES.length; i++) {
-            if (LANGUAGES[i][0] === this.language)
-                return LANGUAGES[i][1];
-        }
-        return "";
+        return Model && this.language ? Model.languageLabel(this.language) : "";
+    },
+
+    _riteShortName: function () {
+        if (!Model)
+            return "";
+        let rite = Model.riteEntry(Model.riteForLanguage(this.language).code);
+        return rite.short || rite.name || "";
     },
 
     /* -------------------------------------------------------------- *
@@ -710,12 +699,13 @@ MyApplet.prototype = {
             this.menu.actor.grab_key_focus();
         this.contentBox.destroy_all_children();
 
-        if (this._pickingLanguage) {
-            this._renderLanguagePicker();
+        if (this._pickerMode !== "") {
+            this._renderPicker();
             return;
         }
         if (!this.language) {
-            this._renderNotice(_("Pick a language to begin."));
+            this._pickerMode = "rite";
+            this._renderPicker();
             return;
         }
         if (this._fetching && !this._data) {
@@ -743,7 +733,7 @@ MyApplet.prototype = {
     },
 
     _rtl: function () {
-        return !!(this._data && this._data.rtl);
+        return !!(this._data && this.language && Model.isRtlLanguage(this.language));
     },
 
     _addBody: function (text) {
@@ -777,28 +767,28 @@ MyApplet.prototype = {
     },
 
     _renderReadings: function () {
-        let readings = (this._data.readings || []).filter((r) => r.slot !== "GSP");
+        let readings = this._data.readings || [];
         if (readings.length === 0) {
             this._renderNotice(_("No readings were published for this day."));
             return;
         }
         readings.forEach((reading) => {
-            this._addHeading(reading.long_title || reading.short_title || "");
-            if (reading.short_title && reading.short_title !== reading.long_title)
-                this._addCaption(reading.short_title);
+            this._addHeading(reading.title || reading.reference || "");
+            if (reading.reference && reading.reference !== reading.title)
+                this._addCaption(reading.reference);
             this._addBody(reading.text);
         });
     },
 
     _renderGospel: function () {
-        let gospel = (this._data.readings || []).filter((r) => r.slot === "GSP")[0];
-        if (!gospel) {
+        let gospel = this._data.gospel;
+        if (!gospel || !gospel.text) {
             this._renderNotice(_("No Gospel was published for this day."));
             return;
         }
-        this._addHeading(gospel.long_title || gospel.short_title || "");
-        if (gospel.short_title && gospel.short_title !== gospel.long_title)
-            this._addCaption(gospel.short_title);
+        this._addHeading(gospel.title || gospel.reference || "");
+        if (gospel.reference && gospel.reference !== gospel.title)
+            this._addCaption(gospel.reference);
         this._addBody(gospel.text);
     },
 
@@ -820,26 +810,30 @@ MyApplet.prototype = {
         this._addBody(commentary.text);
     },
 
-    _renderLanguagePicker: function () {
-        this._renderNotice(_("Choose the language and liturgical calendar."));
-
-        LANGUAGES.forEach((entry) => {
-            let code = entry[0];
-            let name = entry[1];
-            let button = this._makeButton(name, "gospel-langitem", () => {
-                this.settings.setValue("language", code);
-                this._pickingLanguage = false;
-                this._data = null;
-                this._error = null;
-                this._refreshChrome();
-                this._render();
-                this._fetch(false);
+    _renderPicker: function () {
+        if (this._pickerMode === "rite") {
+            this._renderNotice(_("Choose a rite"));
+            Model.riteList().forEach((rite) => {
+                let button = this._makeButton(rite.name, "gospel-langitem", () => this._selectRite(rite.code));
+                button.set_x_expand(true);
+                if (rite.code === Model.riteForLanguage(this.language).code)
+                    button.add_style_class_name("gospel-langitem-active");
+                addChild(this.contentBox, button);
             });
-            button.set_x_expand(true);
-            if (code === this.language)
-                button.add_style_class_name("gospel-langitem-active");
-            addChild(this.contentBox, button);
-        });
+            return;
+        }
+
+        this._renderNotice(_("Choose a language"));
+        Model.languagesForRite(this._pickerRite || Model.riteForLanguage(this.language).code)
+            .forEach((entry) => {
+                let button = this._makeButton(entry.name, "gospel-langitem", () => {
+                    this._selectLanguage(entry.code);
+                });
+                button.set_x_expand(true);
+                if (entry.code === this.language)
+                    button.add_style_class_name("gospel-langitem-active");
+                addChild(this.contentBox, button);
+            });
     },
 
     /* -------------------------------------------------------------- *
@@ -847,16 +841,50 @@ MyApplet.prototype = {
      * -------------------------------------------------------------- */
 
     _selectTab: function (name) {
-        if (this._pickingLanguage)
-            this._pickingLanguage = false;
+        if (this._pickerMode !== "")
+            this._pickerMode = "";
         this._tab = name;
         this._refreshChrome();
         this._render();
         this._scrollToTop();
     },
 
+    _selectRite: function (riteCode) {
+        let rite = Model.riteEntry(riteCode);
+        if (rite.languages.length === 1) {
+            this._selectLanguage(rite.languages[0].code);
+            return;
+        }
+        this._pickerRite = rite.code;
+        this._pickerMode = "language";
+        this._render();
+        this._scrollToTop();
+    },
+
+    _selectLanguage: function (code) {
+        this.settings.setValue("language", code);
+        this._pickerMode = "";
+        this._data = null;
+        this._error = null;
+        this._offset = 0;
+        this._refreshChrome();
+        this._render();
+        this._fetch(false);
+    },
+
+    _toggleRitePicker: function () {
+        this._pickerMode = this._pickerMode === "rite" ? "" : "rite";
+        this._render();
+        this._scrollToTop();
+    },
+
     _toggleLanguagePicker: function () {
-        this._pickingLanguage = !this._pickingLanguage;
+        if (this._pickerMode === "language") {
+            this._pickerMode = "";
+        } else {
+            this._pickerRite = Model.riteForLanguage(this.language).code;
+            this._pickerMode = "language";
+        }
         this._render();
         this._scrollToTop();
     },
@@ -881,43 +909,12 @@ MyApplet.prototype = {
     _copyCurrentTab: function () {
         if (!this._data)
             return;
-
-        let lines = [];
-        if (this._data.liturgic_title)
-            lines.push(this._data.liturgic_title);
-        lines.push(this._prettyDate(this._offset));
-        lines.push("");
-
-        let blocks = [];
-        if (this._tab === "readings")
-            blocks = (this._data.readings || []).filter((r) => r.slot !== "GSP");
-        else if (this._tab === "gospel")
-            blocks = (this._data.readings || []).filter((r) => r.slot === "GSP");
-
-        if (this._tab === "commentary") {
-            let commentary = this._data.commentary || {};
-            if (commentary.title)
-                lines.push(commentary.title);
-            let attribution = [commentary.author, commentary.source]
-                .filter((part) => part && part.length > 0).join(" · ");
-            if (attribution)
-                lines.push(attribution);
-            lines.push("");
-            lines.push(commentary.text || "");
-        } else {
-            blocks.forEach((block) => {
-                lines.push(block.long_title || block.short_title || "");
-                if (block.short_title)
-                    lines.push(block.short_title);
-                lines.push("");
-                lines.push(block.text);
-                lines.push("");
-            });
-        }
-
-        lines.push("— Evangelizo.org");
-
-        this._copyText(lines.join("\n"));
+        let index = 0;
+        if (this._tab === "gospel")
+            index = 1;
+        else if (this._tab === "commentary")
+            index = 2;
+        this._copyText(Model.copyText(this._data, index));
     },
 
     _isCopyKey: function (event) {
@@ -976,7 +973,13 @@ MyApplet.prototype = {
                 this._scrollBy(-1);
                 return Clutter.EVENT_STOP;
             case Clutter.KEY_r:
+                this._toggleRitePicker();
+                return Clutter.EVENT_STOP;
+            case Clutter.KEY_u:
                 this._fetch(true);
+                return Clutter.EVENT_STOP;
+            case Clutter.KEY_c:
+                this._copyCurrentTab();
                 return Clutter.EVENT_STOP;
             case Clutter.KEY_l:
                 this._toggleLanguagePicker();
@@ -1002,11 +1005,11 @@ MyApplet.prototype = {
     _onMenuOpened: function () {
         /* Honour "no network until a language is chosen". */
         if (!this.language) {
-            this._pickingLanguage = true;
+            this._pickerMode = "rite";
             this._render();
             return;
         }
-        if (!this._data && !this._fetching)
+        if (!this._data && !this._fetching && this._pickerMode === "")
             this._fetch(false);
     },
 

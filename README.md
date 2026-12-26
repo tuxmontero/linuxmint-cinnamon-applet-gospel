@@ -33,13 +33,14 @@ folder into `~/.local/share/cinnamon/applets/` and restart Cinnamon.
 
 ## Use
 
-Click the cross to open the panel. The first time, pick a language — nothing is
-downloaded until you do.
+Click the cross to open the panel. The first time, pick a rite (and a language
+when the rite has more than one) — nothing is downloaded until you do.
 
 | Input             | Action                       |
 | ----------------- | ---------------------------- |
 | Click the cross   | Open or close                |
 | Middle-click      | Refresh                      |
+| Rite chip         | Change rite                  |
 | Language chip     | Change language              |
 | `‹` `›`           | Previous or next day         |
 | Today             | Jump back to today           |
@@ -48,18 +49,27 @@ downloaded until you do.
 | `j` / `k`         | Scroll down / up             |
 | `[` `]`           | Previous or next day         |
 | `t`               | Today                        |
-| `r`               | Refresh                      |
+| `u`               | Refresh                      |
+| `c`               | Copy the open tab            |
+| `r`               | Rite list                    |
 | `l`               | Language list                |
 | `Esc`             | Close                        |
 
 Right-click the cross for **Refresh**, **Copy this page**, and a link to
 Evangelizo.org.
 
-## Languages
+## Rites and languages
 
-Roman Ordinary Calendar: Español, English (US), Français, Italiano, Deutsch,
-Português, العربية, Polski, Nederlands, Ελληνικά, Malagasy. Arabic is laid out
-right to left.
+- Roman Ordinary Form: Español, English (US), Français, Italiano, Deutsch,
+  Português, العربية, Polski, Nederlands, Ελληνικά, Malagasy
+- Roman 1962 Missal: English (US), Español, Français, Deutsch
+- Armenian Rite: Հայերեն
+- Byzantine, Coptic, Maronite and Syriac Rites: العربية
+
+Arabic and the Eastern-rite Arabic texts are laid out right to left. Switching
+rite keeps the language when the new rite offers it; rites with a single
+language skip the language picker. Only today and the previous 30 days can be
+opened.
 
 ## Settings
 
@@ -91,6 +101,7 @@ than 45 days are cleaned up automatically.
 gospel-of-the-day@jonathan/
 ├── metadata.json           applet identity, version, Cinnamon compatibility
 ├── applet.js               panel button, popup, rendering, keyboard handling
+├── model.js                rites, languages, payload and copy formatting
 ├── settings-schema.json    generates the settings window
 ├── stylesheet.css          plum palette and type
 ├── icons/
@@ -112,8 +123,17 @@ python3 scripts/evangelizo.py --languages
 python3 scripts/evangelizo.py --prune
 ```
 
-It contacts only `feed.evangelizo.org`. It always exits 0 and always prints a
-JSON object — check the `ok` and `stale` fields rather than the exit status.
+It contacts only `feed.evangelizo.org`, fetches the day as a single XML
+document and prints the normalized day as JSON. Exit codes: 0 ok, 2 usage,
+3 network, 4 parse. On a network failure a valid cached day is returned with
+`stale: true`.
+
+## Tests
+
+```bash
+python3 tests/test_evangelizo.py
+node tests/model-test.js
+```
 
 ## Troubleshooting
 
